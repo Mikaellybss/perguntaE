@@ -3,12 +3,15 @@ import re
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote_plus
 
+from dotenv import load_dotenv
 from flask import (
     Flask, render_template, redirect, url_for, flash, request, abort,
     send_from_directory
 )
 from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 from flask_login import (
     LoginManager, UserMixin, login_user, login_required,
     logout_user, current_user
@@ -19,9 +22,31 @@ from werkzeug.security import generate_password_hash, check_password_hash
 basedir = os.path.abspath(os.path.dirname(__file__))
 DB_PATH = os.path.join(basedir, "duvidas.db")
 
+load_dotenv(os.path.join(basedir, ".env"))
+CURRENT_DATABASE = os.getenv("CURRENT_DATABASE", "sqlite")
+
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "troque-esta-chave-em-producao"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + DB_PATH
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "troque-esta-chave-em-producao")
+
+# ----------------------- BANCO DE DADOS -----------------------
+if CURRENT_DATABASE == "postgresql":
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        f"postgresql://{os.getenv('DB_USERNAME')}:{quote_plus(os.getenv('DB_PASSWORD', ''))}"
+        f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}?sslmode=require"
+    )
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": 10},  # dá erro em 10s se a rede bloquear
+    }
+elif CURRENT_DATABASE == "mysql":
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        f"mysql+mysqlconnector://{os.getenv('DB_USERNAME')}:{quote_plus(os.getenv('DB_PASSWORD', ''))}"
+        f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+    )
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + DB_PATH
+
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # ----------------------- ANEXOS -----------------------
@@ -46,7 +71,9 @@ def agora_brasilia():
     """Data e hora atuais de Brasília (sem tzinfo, para guardar no banco)."""
     return datetime.now(FUSO_BRASILIA).replace(tzinfo=None)
 
+
 db = SQLAlchemy(app)
+migrate = Migrate(app, db)
 
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
@@ -84,9 +111,9 @@ class Usuario(UserMixin, db.Model):
                                back_populates="professores")
 
     duvidas = db.relationship("Duvida", backref="autor", lazy=True,
-                               foreign_keys="Duvida.autor_id")
+                              foreign_keys="Duvida.autor_id")
     respostas = db.relationship("Resposta", backref="autor", lazy=True,
-                                 foreign_keys="Resposta.autor_id")
+                                foreign_keys="Resposta.autor_id")
 
     def set_senha(self, senha):
         self.senha_hash = generate_password_hash(senha)
@@ -511,6 +538,8 @@ def acesso_negado(e):
     return render_template("403.html"), 403
 
 
+# ----------------------- CRIAÇÃO DO BANCO (SÓ SQLITE) -----------------------
+
 def banco_desatualizado():
     """True se existir um duvidas.db criado com o esquema antigo."""
     if not os.path.exists(DB_PATH):
@@ -527,6 +556,10 @@ def banco_desatualizado():
 
 
 def criar_banco():
+    # No Postgres/MySQL as tabelas são criadas pelas migrações ("flask db upgrade").
+    if CURRENT_DATABASE != "sqlite":
+        return
+
     # O esquema mudou (matérias viraram uma tabela). Se houver um banco antigo,
     # guardamos uma cópia de segurança e criamos um novo.
     if banco_desatualizado():

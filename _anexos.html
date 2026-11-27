@@ -1,0 +1,31 @@
+{% macro lista(anexos) %}
+{% if anexos %}
+<ul class="anexos">
+  {% for a in anexos %}
+  <li class="anexo {{ 'anexo--img' if a.eh_imagem }}">
+    {% if a.eh_imagem %}
+    <a href="{{ url_for('baixar_anexo', anexo_id=a.id) }}" target="_blank" rel="noopener">
+      <img src="{{ url_for('baixar_anexo', anexo_id=a.id) }}" alt="{{ a.nome_original }}" loading="lazy">
+    </a>
+    {% else %}
+    <a class="anexo-arquivo" href="{{ url_for('baixar_anexo', anexo_id=a.id) }}">
+      <span>📎 {{ a.nome_original }}</span>
+      <small>{{ a.tamanho_legivel }}</small>
+    </a>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+{% macro campo(id='anexos') %}
+<div class="anexo-campo">
+  <input type="file" id="{{ id }}" name="anexos" multiple data-anexos
+         accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip">
+  <label class="anexo-botao" for="{{ id }}">📎 Anexar fotos ou arquivos</label>
+  <ul class="anexo-previa" data-anexos-lista></ul>
+  <p class="form-hint">Até 5 arquivos de 10 MB: imagens, PDF, Word, Excel, PowerPoint, TXT ou ZIP.</p>
+  <p class="form-error" data-anexos-erro role="alert"></p>
+</div>
+{% endmacro %}

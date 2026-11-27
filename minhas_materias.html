@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Minhas matérias{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('painel_professor') }}" class="back-link">← Voltar</a>
+
+<div class="auth-wrap">
+  <div class="auth-card auth-card--wide">
+    <p class="eyebrow">Painel do professor</p>
+    <h1>Minhas matérias</h1>
+    <p class="subtle">Marque as matérias pelas quais você é responsável. Você só recebe as dúvidas dessas matérias.</p>
+
+    <form method="POST" class="form" id="form-materias">
+      <span class="label-like">Matérias cadastradas</span>
+      {% if materias %}
+      <div class="materia-picker">
+        {% for m in materias %}
+        <label class="materia-chip">
+          <input type="checkbox" name="materias" value="{{ m.id }}"
+                 {{ 'checked' if (m.id|string) in request.form.getlist('materias') or (request.method != 'POST' and m.id in vinculadas) }}>
+          <span>{{ m.nome }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="form-hint">Nenhuma matéria cadastrada ainda. Adicione a primeira abaixo.</p>
+      {% endif %}
+
+      <label for="novas_materias">Não encontrou a sua? Cadastre uma nova</label>
+      <input type="text" id="novas_materias" name="novas_materias" placeholder="Ex.: Geografia, História (separe por vírgula)" value="{{ request.form.get('novas_materias', '') }}">
+      <p class="form-hint">Ao desmarcar uma matéria, você deixa de ver as dúvidas dela. Você pode vincular de novo quando quiser.</p>
+      <p class="form-error" id="erro-materias" role="alert">Mantenha ao menos uma matéria vinculada ou cadastre uma nova.</p>
+
+      <div class="form-actions">
+        <a href="{{ url_for('painel_professor') }}" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Salvar matérias</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.getElementById('form-materias').addEventListener('submit', function (e) {
+    var marcadas = this.querySelectorAll('input[name="materias"]:checked').length;
+    if (!marcadas && !this.novas_materias.value.trim()) {
+      e.preventDefault();
+      document.getElementById('erro-materias').style.display = 'block';
+    }
+  });
+</script>
+{% endblock %}

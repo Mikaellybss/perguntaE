@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Criar conta — Sala de Dúvidas{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card auth-card--wide">
+    <p class="eyebrow">Primeira vez por aqui</p>
+    <h1>Criar conta</h1>
+    <form method="POST" class="form" id="form-registro">
+      <label for="nome">Nome completo</label>
+      <input type="text" id="nome" name="nome" required autofocus placeholder="Seu nome" value="{{ form.get('nome', '') }}">
+
+      <label for="email">E-mail</label>
+      <input type="email" id="email" name="email" required placeholder="seuemail@gmail.com" value="{{ form.get('email', '') }}">
+
+      <label for="senha">Senha</label>
+      <div class="pw-field" data-pw>
+        <input type="text" id="senha" data-pw-display required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Crie uma senha">
+        <input type="hidden" name="senha" data-pw-real>
+        <button type="button" class="pw-toggle" data-pw-toggle aria-label="Mostrar senha" aria-pressed="false">
+          <svg class="eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.8 19.8 0 0 1-3.17 4.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+
+      <p class="form-hint">A senha precisa ter no mínimo 6 caracteres e pelo menos 1 caractere especial (ex.: ! @ # $ %).</p>
+      <p class="form-error" id="erro-senha" role="alert">A senha precisa ter no mínimo 6 caracteres e pelo menos 1 caractere especial.</p>
+
+      {% set eh_prof = form.get('papel') == 'professor' %}
+      <span class="label-like">Você é...</span>
+      <div class="role-picker">
+        <label class="role-option">
+          <input type="radio" name="papel" value="aluno" {{ 'checked' if not eh_prof }}>
+          <span class="role-card role-card--aluno">
+            <strong>Aluno(a)</strong>
+            <small>Faço perguntas sobre o conteúdo</small>
+          </span>
+        </label>
+        <label class="role-option">
+          <input type="radio" name="papel" value="professor" {{ 'checked' if eh_prof }}>
+          <span class="role-card role-card--prof">
+            <strong>Professor(a)</strong>
+            <small>Respondo dúvidas dos alunos</small>
+          </span>
+        </label>
+      </div>
+
+      <div id="campo-materias" style="display: {{ 'block' if eh_prof else 'none' }}">
+        <span class="label-like">Matérias que leciona <small class="form-hint">(escolha uma ou mais)</small></span>
+        {% if materias %}
+        <div class="materia-picker">
+          {% for m in materias %}
+          <label class="materia-chip">
+            <input type="checkbox" name="materias" value="{{ m.id }}" {{ 'checked' if (m.id|string) in form.getlist('materias') }}>
+            <span>{{ m.nome }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="form-hint">Nenhuma matéria cadastrada ainda. Adicione a sua abaixo.</p>
+        {% endif %}
+
+        <label for="novas_materias">Não encontrou a sua? Cadastre uma nova</label>
+        <input type="text" id="novas_materias" name="novas_materias" placeholder="Ex.: Geografia, História (separe por vírgula)" value="{{ form.get('novas_materias', '') }}">
+        <p class="form-error" id="erro-materias" role="alert">Escolha ao menos uma matéria ou cadastre uma nova.</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Criar conta</button>
+    </form>
+    <p class="auth-switch">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById('form-registro');
+    var bloco = document.getElementById('campo-materias');
+    var erro = document.getElementById('erro-materias');
+    function ehProf() { return form.papel.value === 'professor'; }
+    function atualizar() { bloco.style.display = ehProf() ? 'block' : 'none'; erro.style.display = 'none'; }
+    form.querySelectorAll('input[name="papel"]').forEach(function (r) { r.addEventListener('change', atualizar); });
+    var erroSenha = document.getElementById('erro-senha');
+    form.addEventListener('submit', function (e) {
+      var senha = form.querySelector('[data-pw-real]').value;
+      if (senha.length < 6 || !/[^\p{L}\p{N}\s]/u.test(senha)) {
+        e.preventDefault();
+        erroSenha.style.display = 'block';
+        document.getElementById('senha').focus();
+        return;
+      }
+      erroSenha.style.display = 'none';
+      if (!ehProf()) return;
+      var marcadas = form.querySelectorAll('input[name="materias"]:checked').length;
+      var novas = form.novas_materias.value.trim();
+      if (!marcadas && !novas) { e.preventDefault(); erro.style.display = 'block'; }
+    });
+  })();
+</script>
+{% endblock %}

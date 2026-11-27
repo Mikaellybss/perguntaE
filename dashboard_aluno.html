@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Minhas dúvidas{% endblock %}
+
+{% block content %}
+<div class="panel-head">
+  <div>
+    <p class="eyebrow">Painel do aluno</p>
+    <h1>Minhas dúvidas</h1>
+    <p class="subtle">{{ total }} no total · {{ pendentes }} aguardando resposta</p>
+  </div>
+  <a href="{{ url_for('nova_duvida') }}" class="btn btn-primary">+ Nova dúvida</a>
+</div>
+
+<div class="filter-tabs">
+  <a href="{{ url_for('painel_aluno', filtro='todas') }}" class="tab {{ 'is-active' if filtro=='todas' }}">Todas</a>
+  <a href="{{ url_for('painel_aluno', filtro='pendentes') }}" class="tab {{ 'is-active' if filtro=='pendentes' }}">Pendentes</a>
+  <a href="{{ url_for('painel_aluno', filtro='respondidas') }}" class="tab {{ 'is-active' if filtro=='respondidas' }}">Respondidas</a>
+</div>
+
+{% if duvidas %}
+<div class="card-grid">
+  {% for d in duvidas %}
+  <a href="{{ url_for('ver_duvida', duvida_id=d.id) }}" class="index-card {{ 'index-card--answered' if d.respondida else 'index-card--pending' }}">
+    <span class="index-card-tab">{{ d.materia.nome }}</span>
+    <h3>{{ d.titulo }}</h3>
+    <p>{{ d.corpo[:110] }}{% if d.corpo|length > 110 %}…{% endif %}</p>
+    <div class="index-card-foot">
+      <span class="status-pill {{ 'status-pill--ok' if d.respondida else 'status-pill--wait' }}">
+        {{ 'Respondida' if d.respondida else 'Aguardando professor' }}
+      </span>
+      <time>{{ d.criada_em.strftime('%d/%m/%Y %H:%M') }}</time>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h3>Nenhuma dúvida por aqui ainda</h3>
+  <p>Quando algo não fizer sentido no conteúdo, publique sua pergunta — um professor vai responder por aqui.</p>
+  <a href="{{ url_for('nova_duvida') }}" class="btn btn-primary">Publicar minha primeira dúvida</a>
+</div>
+{% endif %}
+{% endblock %}

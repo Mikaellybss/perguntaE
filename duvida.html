@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_anexos.html" import lista as lista_anexos, campo as campo_anexos %}
+{% block title %}{{ duvida.titulo }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('painel_professor' if current_user.is_professor else 'painel_aluno') }}" class="back-link">← Voltar</a>
+
+<article class="thread-op">
+  <span class="index-card-tab">{{ duvida.materia.nome }}</span>
+  <h1>{{ duvida.titulo }}</h1>
+  <div class="thread-op-meta">
+    <span class="avatar avatar--aluno">{{ duvida.autor.nome[0]|upper }}</span>
+    <div>
+      <strong>{{ duvida.autor.nome }}</strong>
+      <span class="subtle">perguntou em {{ duvida.criada_em.strftime('%d/%m/%Y às %H:%M') }}</span>
+    </div>
+    <span class="status-pill {{ 'status-pill--ok' if duvida.respondida else 'status-pill--wait' }}">
+      {{ 'Respondida' if duvida.respondida else 'Aguardando resposta' }}
+    </span>
+  </div>
+  <p class="thread-op-body">{{ duvida.corpo }}</p>
+  {{ lista_anexos(duvida.anexos) }}
+</article>
+
+<section class="thread-answers">
+  <h2 class="thread-answers-title">
+    {{ duvida.respostas|length }} resposta{{ 's' if duvida.respostas|length != 1 else '' }}
+  </h2>
+
+  {% for r in duvida.respostas %}
+  {% set prof = r.autor.is_professor %}
+  <div class="stamp-reply {{ '' if prof else 'stamp-reply--aluno' }}">
+    {% if prof %}<span class="stamp-badge">Professor(a)</span>{% endif %}
+    <div class="stamp-reply-head">
+      <span class="avatar {{ 'avatar--prof' if prof else 'avatar--aluno' }}">{{ r.autor.nome[0]|upper }}</span>
+      <div>
+        <strong>{{ r.autor.nome }}</strong>
+        <span class="subtle">
+          {% if prof %}{{ r.autor.materias_texto or 'Professor(a)' }}{% else %}Aluno(a){% endif %}
+          · {{ r.criada_em.strftime('%d/%m/%Y às %H:%M') }}
+        </span>
+      </div>
+    </div>
+    <p class="stamp-reply-body">{{ r.corpo }}</p>
+    {{ lista_anexos(r.anexos) }}
+  </div>
+  {% endfor %}
+
+  {% if not duvida.respostas and not current_user.is_professor %}
+  <div class="empty-state empty-state--tight">
+    <p>Ainda não há resposta. Os professores de {{ duvida.materia.nome }} foram avisados — você poderá continuar a conversa aqui quando eles responderem.</p>
+  </div>
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data" class="reply-form {{ '' if current_user.is_professor else 'reply-form--aluno' }}">
+    <label for="corpo">
+      {% if current_user.is_professor %}Responder como {{ current_user.nome }}
+      {% else %}Ainda ficou com dúvida? Continue a conversa{% endif %}
+    </label>
+    <textarea id="corpo" name="corpo" rows="4" required
+      placeholder="{{ 'Escreva a explicação para o(a) aluno(a)...' if current_user.is_professor else 'Escreva sua mensagem para o professor...' }}"></textarea>
+    {{ campo_anexos('anexos-resposta') }}
+    <button type="submit" class="btn btn-primary">{{ 'Publicar resposta' if current_user.is_professor else 'Enviar mensagem' }}</button>
+  </form>
+</section>
+{% endblock %}

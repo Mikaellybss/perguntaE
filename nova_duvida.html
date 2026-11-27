@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_anexos.html" import campo as campo_anexos %}
+{% block title %}Nova dúvida{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card auth-card--wide">
+    <p class="eyebrow">Nova pergunta</p>
+    <h1>Qual é a sua dúvida?</h1>
+
+    {% if not materias %}
+    <div class="empty-state empty-state--tight">
+      <p>Ainda não há matérias disponíveis. Assim que um professor se cadastrar, você poderá publicar sua dúvida.</p>
+      <a href="{{ url_for('painel_aluno') }}" class="btn btn-ghost">Voltar</a>
+    </div>
+    {% else %}
+    <form method="POST" class="form" enctype="multipart/form-data">
+      <label for="materia_id">Matéria</label>
+      <select id="materia_id" name="materia_id" required>
+        <option value="" disabled {{ 'selected' if not form.get('materia_id') }}>Selecione uma matéria</option>
+        {% for m in materias %}
+        <option value="{{ m.id }}" {{ 'selected' if (m.id|string) == form.get('materia_id') }}>{{ m.nome }}</option>
+        {% endfor %}
+      </select>
+      <p class="form-hint">Sua dúvida será enviada apenas aos professores responsáveis pela matéria escolhida.</p>
+
+      <label for="titulo">Título</label>
+      <input type="text" id="titulo" name="titulo" required placeholder="Resuma sua dúvida em uma frase" value="{{ form.get('titulo', '') }}">
+
+      <label for="corpo">Descreva com detalhes</label>
+      <textarea id="corpo" name="corpo" rows="6" required placeholder="Explique o que você já tentou e onde travou...">{{ form.get('corpo', '') }}</textarea>
+
+      {{ campo_anexos('anexos') }}
+
+      <div class="form-actions">
+        <a href="{{ url_for('painel_aluno') }}" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Publicar dúvida</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
