@@ -31,7 +31,7 @@ app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "troque-esta-chave-em-produca
 # ----------------------- BANCO DE DADOS -----------------------
 if CURRENT_DATABASE == "postgresql":
     app.config["SQLALCHEMY_DATABASE_URI"] = (
-        f"postgresql://{os.getenv('DB_USERNAME')}:{quote_plus(os.getenv('DB_PASSWORD', ''))}"
+        f"postgresql+psycopg2://{os.getenv('DB_USERNAME')}:{quote_plus(os.getenv('DB_PASSWORD', ''))}"
         f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}?sslmode=require"
     )
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
@@ -50,7 +50,7 @@ else:
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # ----------------------- ANEXOS -----------------------
-UPLOAD_DIR = os.path.join(basedir, "uploads")  # fora de /static: o acesso é controlado pela rota
+UPLOAD_DIR = "/tmp/uploads" if os.getenv("VERCEL") else os.path.join(basedir, "uploads")  # fora de /static: o acesso é controlado pela rota
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024  # limite total por envio
 
